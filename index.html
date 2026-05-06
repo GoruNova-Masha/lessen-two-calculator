@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeBudget — лендинг + калькулятор бюджета</title>
+  <meta name="description" content="Небольшой лендинг и удобный калькулятор бюджета с сохранением данных в браузере.">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-950">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useMemo, useState, useEffect } = React;
+
+    function BudgetApp({ dark }) {
+      const [transactions, setTransactions] = useState([]);
+      const [type, setType] = useState("expense");
+      const [name, setName] = useState("");
+      const [amount, setAmount] = useState("");
+
+      useEffect(() => {
+        const saved = localStorage.getItem("vibebudget_transactions");
+        if (saved) {
+          try {
+            setTransactions(JSON.parse(saved));
+          } catch (_) {
+            setTransactions([]);
+          }
+        }
+      }, []);
+
+      useEffect(() => {
+        localStorage.setItem("vibebudget_transactions", JSON.stringify(transactions));
+      }, [transactions]);
+
+      const metrics = useMemo(() => {
+        const income = transactions
+          .filter((t) => t.type === "income")
+          .reduce((acc, t) => acc + t.amount, 0);
+
+        const expense = transactions
+          .filter((t) => t.type === "expense")
+          .reduce((acc, t) => acc + t.amount, 0);
+
+        return {
+          income,
+          expense,
+          balance: income - expense
+        };
+      }, [transactions]);
+
+      const addTransaction = () => {
+        const parsedAmount = Number(amount);
+        if (!name.trim() || !parsedAmount || parsedAmount <= 0) return;
+
+        const newItem = {
+          id: Date.now(),
+          name: name.trim(),
+          amount: parsedAmount,
+          type,
+          date: new Date().toLocaleDateString("ru-RU")
+        };
+
+        setTransactions((prev) => [newItem, ...prev]);
+        setName("");
+        setAmount("");
+      };
+
+      const removeTransaction = (id) => {
+        setTransactions((prev) => prev.filter((t) => t.id !== id));
+      };
+
+      return (
+        <section id="calculator" className="max-w-6xl mx-auto px-4 pb-20">
+          <div className={`rounded-3xl border p-6 md:p-8 transition-colors ${
+            dark ? "bg-slate-900 border-slate-700 text-slate-50" : "bg-white border-slate-200 text-slate-900"
+          }`}>
+            <div className="flex items-center justify-between gap-4 mb-6">
+              <h2 className="text-2xl md:text-3xl font-bold">Калькулятор бюджета</h2>
+              <a
+                href="#top"
+                className={`text-sm px-3 py-2 rounded-lg transition-colors ${
+                  dark ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-100 hover:bg-slate-200"
+                }`}
+              >
+                Наверх
+              </a>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-4 mb-6">
+              <div className={`rounded-xl p-4 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
+                <p className="text-sm opacity-80 mb-1">Доходы</p>
+                <p className="text-xl text-emerald-400 font-semibold">{metrics.income.toLocaleString("ru-RU")} ₽</p>
+              </div>
+              <div className={`rounded-xl p-4 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
+                <p className="text-sm opacity-80 mb-1">Расходы</p>
+                <p className="text-xl text-rose-400 font-semibold">{metrics.expense.toLocaleString("ru-RU")} ₽</p>
+              </div>
+              <div className={`rounded-xl p-4 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
+                <p className="text-sm opacity-80 mb-1">Баланс</p>
+                <p className="text-xl text-sky-400 font-semibold">{metrics.balance.toLocaleString("ru-RU")} ₽</p>
+              </div>
+            </div>
+
+            <div className={`rounded-2xl p-4 md:p-5 mb-6 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
+              <h3 className="font-semibold mb-3">Добавить операцию</h3>
+              <div className="flex flex-wrap gap-2">
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                  className={`rounded-lg px-3 py-2 outline-none ${dark ? "bg-slate-700" : "bg-white border border-slate-200"}`}
+                >
+                  <option value="expense">Расход</option>
+                  <option value="income">Доход</option>
+                </select>
+                <input
+                  type="text"
+                  placeholder="Название операции"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={`flex-1 min-w-[180px] rounded-lg px-3 py-2 outline-none ${
+                    dark ? "bg-slate-700" : "bg-white border border-slate-200"
+                  }`}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  placeholder="Сумма"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className={`w-36 rounded-lg px-3 py-2 outline-none ${
+                    dark ? "bg-slate-700" : "bg-white border border-slate-200"
+                  }`}
+                />
+                <button
+                  onClick={addTransaction}
+                  className="rounded-lg px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white transition-colors"
+                >
+                  Добавить
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-semibold mb-3">Последние операции</h3>
+              {transactions.length === 0 ? (
+                <p className={`text-sm ${dark ? "text-slate-300" : "text-slate-500"}`}>
+                  Пока нет операций. Добавьте первую запись, чтобы начать.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {transactions.slice(0, 8).map((t) => (
+                    <div
+                      key={t.id}
+                      className={`flex items-center justify-between rounded-lg px-3 py-2 ${
+                        dark ? "bg-slate-800" : "bg-slate-100"
+                      }`}
+                    >
+                      <div>
+                        <p className="font-medium">{t.name}</p>
+                        <p className={`text-xs ${dark ? "text-slate-300" : "text-slate-500"}`}>{t.date}</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className={t.type === "income" ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+                          {t.type === "income" ? "+" : "-"}{t.amount.toLocaleString("ru-RU")} ₽
+                        </span>
+                        <button
+                          onClick={() => removeTransaction(t.id)}
+                          className={`text-sm px-2 py-1 rounded-md ${dark ? "bg-slate-700 hover:bg-slate-600" : "bg-white border border-slate-200"}`}
+                        >
+                          Удалить
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    }
+
+    function App() {
+      const [dark, setDark] = useState(true);
+
+      return (
+        <div className={dark ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-900"}>
+          <header id="top" className={`border-b sticky top-0 z-20 backdrop-blur transition-colors ${
+            dark ? "border-slate-800 bg-slate-950/80" : "border-slate-200 bg-white/80"
+          }`}>
+            <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+              <div>
+                <p className="font-bold text-lg">VibeBudget</p>
+                <p className={`text-xs ${dark ? "text-slate-300" : "text-slate-500"}`}>Личный финансовый помощник</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <a href="#calculator" className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm transition-colors">
+                  Открыть калькулятор
+                </a>
+                <button
+                  onClick={() => setDark((v) => !v)}
+                  className={`px-3 py-2 rounded-lg text-sm transition-colors ${
+                    dark ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-100 hover:bg-slate-200"
+                  }`}
+                >
+                  {dark ? "Светлая тема" : "Тёмная тема"}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <section className="max-w-6xl mx-auto px-4 pt-12 pb-10">
+            <div className={`rounded-3xl border p-8 md:p-12 transition-colors ${
+              dark ? "bg-gradient-to-br from-slate-900 to-slate-950 border-slate-700" : "bg-white border-slate-200"
+            }`}>
+              <p className="uppercase tracking-wide text-xs text-blue-400 mb-3">Добро пожаловать</p>
+              <h1 className="text-3xl md:text-5xl font-black mb-4 leading-tight">
+                Контролируйте расходы и доходы без сложных таблиц
+              </h1>
+              <p className={`max-w-2xl mb-6 ${dark ? "text-slate-300" : "text-slate-600"}`}>
+                Небольшой лендинг + рабочий калькулятор бюджета в одном месте. Добавляйте операции,
+                отслеживайте баланс и храните данные прямо в браузере.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <a href="#calculator" className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors">
+                  Начать пользоваться
+                </a>
+                <a
+                  href="https://developer.mozilla.org/ru/docs/Web/API/Window/localStorage"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`px-5 py-3 rounded-xl font-medium transition-colors ${
+                    dark ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-100 hover:bg-slate-200"
+                  }`}
+                >
+                  Как работают сохранения
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <section className="max-w-6xl mx-auto px-4 pb-10">
+            <div className="grid md:grid-cols-3 gap-4">
+              {[
+                { title: "Быстрый старт", text: "Открыли страницу и сразу ведёте бюджет — без регистрации и серверов." },
+                { title: "Локальное хранение", text: "Операции сохраняются в localStorage и не теряются после перезагрузки." },
+                { title: "Минималистичный UI", text: "Чистый интерфейс с переключением светлой и тёмной темы." }
+              ].map((card) => (
+                <article
+                  key={card.title}
+                  className={`rounded-2xl border p-5 transition-colors ${
+                    dark ? "border-slate-800 bg-slate-900" : "border-slate-200 bg-white"
+                  }`}
+                >
+                  <h3 className="font-bold mb-2">{card.title}</h3>
+                  <p className={dark ? "text-slate-300" : "text-slate-600"}>{card.text}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <BudgetApp dark={dark} />
+
+          <footer className={`mt-2 border-t ${dark ? "border-slate-800" : "border-slate-200"}`}>
+            <div className={`max-w-6xl mx-auto px-4 py-6 text-sm ${dark ? "text-slate-300" : "text-slate-600"}`}>
+              Сделано для учебного проекта. Можно доработать: фильтры, категории, экспорт в CSV.
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

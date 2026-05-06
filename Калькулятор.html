@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Семейный бюджет</title>
+
+  <!-- React CDN -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<!-- Основной контейнер страницы -->
+<body>
+
+<!-- Корневой элемент, куда монтируется React-приложение -->
+<div id="root"></div>
+
+<!-- Логика интерфейса на React -->
+<script type="text/babel">
+
+const { useState, useEffect } = React;
+
+function App() {
+  const [transactions, setTransactions] = useState([]);
+  const [type, setType] = useState("expense");
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [dark, setDark] = useState(true);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("budget_html");
+    if (saved) setTransactions(JSON.parse(saved));
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem("budget_html", JSON.stringify(transactions));
+  }, [transactions]);
+
+  const addTransaction = () => {
+    if (!amount) return;
+
+    const newItem = {
+      id: Date.now(),
+      name,
+      amount: Number(amount),
+      type,
+      date: new Date().toLocaleDateString()
+    };
+
+    setTransactions([newItem, ...transactions]);
+    setName("");
+    setAmount("");
+  };
+
+  const remove = (id) => {
+    setTransactions(transactions.filter(t => t.id !== id));
+  };
+
+  const income = transactions
+    .filter(t => t.type === "income")
+    .reduce((a, b) => a + b.amount, 0);
+
+  const expense = transactions
+    .filter(t => t.type === "expense")
+    .reduce((a, b) => a + b.amount, 0);
+
+  const balance = income - expense;
+
+  return (
+    <div className={dark ? "dark" : ""}>
+      <div className={`min-h-screen flex transition-colors ${
+        dark ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-900"
+      }`}>
+
+        {/* Sidebar */}
+        <aside className={`hidden md:flex flex-col w-64 p-4 transition-colors ${
+          dark ? "bg-gray-800" : "bg-white border-r border-gray-200"
+        }`}>
+          <h2 className="text-xl font-bold mb-6">💰 Бюджет</h2>
+
+          <button className={`text-left p-2 rounded transition-colors ${
+            dark ? "hover:bg-gray-700" : "hover:bg-gray-100"
+          }`}>Главная</button>
+          <button className={`text-left p-2 rounded transition-colors ${
+            dark ? "hover:bg-gray-700" : "hover:bg-gray-100"
+          }`}>История</button>
+          <button className={`text-left p-2 rounded transition-colors ${
+            dark ? "hover:bg-gray-700" : "hover:bg-gray-100"
+          }`}>Отчёты</button>
+        </aside>
+
+        {/* Main */}
+        <main className="flex-1 p-4 space-y-6">
+
+          <div className="flex justify-between">
+            <h1 className="text-2xl font-bold">Главная</h1>
+          </div>
+
+          {/* Баланс */}
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className={`p-4 rounded transition-colors ${
+              dark ? "bg-gray-800" : "bg-white shadow-sm"
+            }`}>
+              <p>Доходы</p>
+              <p className="text-green-400 text-xl">{income.toLocaleString()} ₽</p>
+            </div>
+
+            <div className={`p-4 rounded transition-colors ${
+              dark ? "bg-gray-800" : "bg-white shadow-sm"
+            }`}>
+              <p>Расходы</p>
+              <p className="text-red-400 text-xl">{expense.toLocaleString()} ₽</p>
+            </div>
+
+            <div className={`p-4 rounded transition-colors ${
+              dark ? "bg-gray-800" : "bg-white shadow-sm"
+            }`}>
+              <p>Баланс</p>
+              <p className="text-blue-400 text-xl">{balance.toLocaleString()} ₽</p>
+            </div>
+          </div>
+
+          {/* Добавление */}
+          <div className={`p-4 rounded space-y-2 transition-colors ${
+            dark ? "bg-gray-800" : "bg-white shadow-sm"
+          }`}>
+            <h2>Добавить операцию</h2>
+
+            <div className="flex gap-2 flex-wrap">
+              <select
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                className={`p-2 rounded transition-colors ${
+                  dark ? "bg-gray-700" : "bg-gray-100"
+                }`}
+              >
+                <option value="expense">Расход</option>
+                <option value="income">Доход</option>
+              </select>
+
+              <input
+                placeholder="Название"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={`p-2 rounded flex-1 transition-colors ${
+                  dark ? "bg-gray-700" : "bg-gray-100"
+                }`}
+              />
+
+              <input
+                type="number"
+                placeholder="₽"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className={`p-2 rounded w-24 transition-colors ${
+                  dark ? "bg-gray-700" : "bg-gray-100"
+                }`}
+              />
+
+              <button
+                onClick={addTransaction}
+                className="bg-blue-500 px-4 rounded"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          {/* Последние операции */}
+          <div className={`p-4 rounded transition-colors ${
+            dark ? "bg-gray-800" : "bg-white shadow-sm"
+          }`}>
+            <h2 className="mb-2">Последние операции</h2>
+
+            {transactions.slice(0, 5).map(t => (
+              <div
+                key={t.id}
+                className={`flex justify-between py-2 border-b ${
+                  dark ? "border-gray-700" : "border-gray-200"
+                }`}
+              >
+                <div>
+                  <p>{t.name}</p>
+                  <p className={`text-xs ${dark ? "text-gray-400" : "text-gray-500"}`}>{t.date}</p>
+                </div>
+
+                <div className="flex gap-2 items-center">
+                  <span className={t.type === "income" ? "text-green-400" : "text-red-400"}>
+                    {t.type === "income" ? "+" : "-"}{t.amount} ₽
+                  </span>
+                  <button onClick={() => remove(t.id)}>✕</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+        </main>
+      </div>
+
+      {/* Кнопка переключения темы (фиксирована в правом нижнем углу) */}
+      <button
+        onClick={() => setDark(!dark)}
+        className={`fixed bottom-6 right-6 w-12 h-12 rounded-full text-xl shadow-lg transition-colors ${
+          dark ? "bg-gray-700 hover:bg-gray-600 text-white" : "bg-white hover:bg-gray-100 text-gray-900"
+        }`}
+        title="Переключить тему"
+      >
+        {dark ? "☀️" : "🌙"}
+      </button>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+
+</body>
+</html>
