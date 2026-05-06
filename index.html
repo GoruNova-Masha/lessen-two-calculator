@@ -1,282 +1,302 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>VibeBudget — лендинг + калькулятор бюджета</title>
-  <meta name="description" content="Небольшой лендинг и удобный калькулятор бюджета с сохранением данных в браузере.">
+:root {
+  --bg: #fff8f8;
+  --surface: #ffffff;
+  --text: #2b1e24;
+  --muted: #6f5965;
+  --primary: #e34f8a;
+  --primary-dark: #c53f74;
+  --border: #f0dce4;
+  --shadow: 0 20px 50px rgba(191, 84, 129, 0.15);
+}
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-</head>
-<body class="bg-slate-950">
-  <div id="root"></div>
+* {
+  box-sizing: border-box;
+}
 
-  <script type="text/babel">
-    const { useMemo, useState, useEffect } = React;
+html {
+  scroll-behavior: smooth;
+}
 
-    function BudgetApp({ dark }) {
-      const [transactions, setTransactions] = useState([]);
-      const [type, setType] = useState("expense");
-      const [name, setName] = useState("");
-      const [amount, setAmount] = useState("");
+body {
+  margin: 0;
+  font-family: "Manrope", sans-serif;
+  color: var(--text);
+  background: radial-gradient(circle at top right, #ffe9f0 0%, var(--bg) 35%, #fff 100%);
+  line-height: 1.5;
+}
 
-      useEffect(() => {
-        const saved = localStorage.getItem("vibebudget_transactions");
-        if (saved) {
-          try {
-            setTransactions(JSON.parse(saved));
-          } catch (_) {
-            setTransactions([]);
-          }
-        }
-      }, []);
+a {
+  color: inherit;
+  text-decoration: none;
+}
 
-      useEffect(() => {
-        localStorage.setItem("vibebudget_transactions", JSON.stringify(transactions));
-      }, [transactions]);
+.container {
+  width: min(1100px, 92%);
+  margin: 0 auto;
+}
 
-      const metrics = useMemo(() => {
-        const income = transactions
-          .filter((t) => t.type === "income")
-          .reduce((acc, t) => acc + t.amount, 0);
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+  background: rgba(255, 248, 248, 0.8);
+  border-bottom: 1px solid var(--border);
+}
 
-        const expense = transactions
-          .filter((t) => t.type === "expense")
-          .reduce((acc, t) => acc + t.amount, 0);
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+}
 
-        return {
-          income,
-          expense,
-          balance: income - expense
-        };
-      }, [transactions]);
+.brand {
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
 
-      const addTransaction = () => {
-        const parsedAmount = Number(amount);
-        if (!name.trim() || !parsedAmount || parsedAmount <= 0) return;
+.menu {
+  display: flex;
+  gap: 22px;
+  font-weight: 600;
+  color: var(--muted);
+}
 
-        const newItem = {
-          id: Date.now(),
-          name: name.trim(),
-          amount: parsedAmount,
-          type,
-          date: new Date().toLocaleDateString("ru-RU")
-        };
+.menu a:hover {
+  color: var(--primary);
+}
 
-        setTransactions((prev) => [newItem, ...prev]);
-        setName("");
-        setAmount("");
-      };
+.menu-toggle {
+  display: none;
+  background: transparent;
+  border: 0;
+  font-size: 26px;
+  color: var(--text);
+  cursor: pointer;
+}
 
-      const removeTransaction = (id) => {
-        setTransactions((prev) => prev.filter((t) => t.id !== id));
-      };
+.hero {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 24px;
+  align-items: center;
+  padding: 70px 0 30px;
+}
 
-      return (
-        <section id="calculator" className="max-w-6xl mx-auto px-4 pb-20">
-          <div className={`rounded-3xl border p-6 md:p-8 transition-colors ${
-            dark ? "bg-slate-900 border-slate-700 text-slate-50" : "bg-white border-slate-200 text-slate-900"
-          }`}>
-            <div className="flex items-center justify-between gap-4 mb-6">
-              <h2 className="text-2xl md:text-3xl font-bold">Калькулятор бюджета</h2>
-              <a
-                href="#top"
-                className={`text-sm px-3 py-2 rounded-lg transition-colors ${
-                  dark ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-100 hover:bg-slate-200"
-                }`}
-              >
-                Наверх
-              </a>
-            </div>
+.badge {
+  display: inline-block;
+  background: #ffe3ee;
+  color: #9d2f59;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 0 0 14px;
+}
 
-            <div className="grid md:grid-cols-3 gap-4 mb-6">
-              <div className={`rounded-xl p-4 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
-                <p className="text-sm opacity-80 mb-1">Доходы</p>
-                <p className="text-xl text-emerald-400 font-semibold">{metrics.income.toLocaleString("ru-RU")} ₽</p>
-              </div>
-              <div className={`rounded-xl p-4 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
-                <p className="text-sm opacity-80 mb-1">Расходы</p>
-                <p className="text-xl text-rose-400 font-semibold">{metrics.expense.toLocaleString("ru-RU")} ₽</p>
-              </div>
-              <div className={`rounded-xl p-4 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
-                <p className="text-sm opacity-80 mb-1">Баланс</p>
-                <p className="text-xl text-sky-400 font-semibold">{metrics.balance.toLocaleString("ru-RU")} ₽</p>
-              </div>
-            </div>
+h1 {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 5vw, 56px);
+  line-height: 1.1;
+}
 
-            <div className={`rounded-2xl p-4 md:p-5 mb-6 ${dark ? "bg-slate-800" : "bg-slate-100"}`}>
-              <h3 className="font-semibold mb-3">Добавить операцию</h3>
-              <div className="flex flex-wrap gap-2">
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value)}
-                  className={`rounded-lg px-3 py-2 outline-none ${dark ? "bg-slate-700" : "bg-white border border-slate-200"}`}
-                >
-                  <option value="expense">Расход</option>
-                  <option value="income">Доход</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Название операции"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className={`flex-1 min-w-[180px] rounded-lg px-3 py-2 outline-none ${
-                    dark ? "bg-slate-700" : "bg-white border border-slate-200"
-                  }`}
-                />
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Сумма"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  className={`w-36 rounded-lg px-3 py-2 outline-none ${
-                    dark ? "bg-slate-700" : "bg-white border border-slate-200"
-                  }`}
-                />
-                <button
-                  onClick={addTransaction}
-                  className="rounded-lg px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white transition-colors"
-                >
-                  Добавить
-                </button>
-              </div>
-            </div>
+h2 {
+  margin: 0 0 20px;
+  font-size: clamp(24px, 3vw, 36px);
+}
 
-            <div>
-              <h3 className="font-semibold mb-3">Последние операции</h3>
-              {transactions.length === 0 ? (
-                <p className={`text-sm ${dark ? "text-slate-300" : "text-slate-500"}`}>
-                  Пока нет операций. Добавьте первую запись, чтобы начать.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {transactions.slice(0, 8).map((t) => (
-                    <div
-                      key={t.id}
-                      className={`flex items-center justify-between rounded-lg px-3 py-2 ${
-                        dark ? "bg-slate-800" : "bg-slate-100"
-                      }`}
-                    >
-                      <div>
-                        <p className="font-medium">{t.name}</p>
-                        <p className={`text-xs ${dark ? "text-slate-300" : "text-slate-500"}`}>{t.date}</p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className={t.type === "income" ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
-                          {t.type === "income" ? "+" : "-"}{t.amount.toLocaleString("ru-RU")} ₽
-                        </span>
-                        <button
-                          onClick={() => removeTransaction(t.id)}
-                          className={`text-sm px-2 py-1 rounded-md ${dark ? "bg-slate-700 hover:bg-slate-600" : "bg-white border border-slate-200"}`}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      );
-    }
+.hero__text p {
+  max-width: 620px;
+  color: var(--muted);
+}
 
-    function App() {
-      const [dark, setDark] = useState(true);
+.hero__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
 
-      return (
-        <div className={dark ? "bg-slate-950 text-white" : "bg-slate-50 text-slate-900"}>
-          <header id="top" className={`border-b sticky top-0 z-20 backdrop-blur transition-colors ${
-            dark ? "border-slate-800 bg-slate-950/80" : "border-slate-200 bg-white/80"
-          }`}>
-            <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-              <div>
-                <p className="font-bold text-lg">VibeBudget</p>
-                <p className={`text-xs ${dark ? "text-slate-300" : "text-slate-500"}`}>Личный финансовый помощник</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <a href="#calculator" className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm transition-colors">
-                  Открыть калькулятор
-                </a>
-                <button
-                  onClick={() => setDark((v) => !v)}
-                  className={`px-3 py-2 rounded-lg text-sm transition-colors ${
-                    dark ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-100 hover:bg-slate-200"
-                  }`}
-                >
-                  {dark ? "Светлая тема" : "Тёмная тема"}
-                </button>
-              </div>
-            </div>
-          </header>
+.btn {
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 700;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
 
-          <section className="max-w-6xl mx-auto px-4 pt-12 pb-10">
-            <div className={`rounded-3xl border p-8 md:p-12 transition-colors ${
-              dark ? "bg-gradient-to-br from-slate-900 to-slate-950 border-slate-700" : "bg-white border-slate-200"
-            }`}>
-              <p className="uppercase tracking-wide text-xs text-blue-400 mb-3">Добро пожаловать</p>
-              <h1 className="text-3xl md:text-5xl font-black mb-4 leading-tight">
-                Контролируйте расходы и доходы без сложных таблиц
-              </h1>
-              <p className={`max-w-2xl mb-6 ${dark ? "text-slate-300" : "text-slate-600"}`}>
-                Небольшой лендинг + рабочий калькулятор бюджета в одном месте. Добавляйте операции,
-                отслеживайте баланс и храните данные прямо в браузере.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <a href="#calculator" className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors">
-                  Начать пользоваться
-                </a>
-                <a
-                  href="https://developer.mozilla.org/ru/docs/Web/API/Window/localStorage"
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`px-5 py-3 rounded-xl font-medium transition-colors ${
-                    dark ? "bg-slate-800 hover:bg-slate-700" : "bg-slate-100 hover:bg-slate-200"
-                  }`}
-                >
-                  Как работают сохранения
-                </a>
-              </div>
-            </div>
-          </section>
+.btn:hover {
+  transform: translateY(-2px);
+}
 
-          <section className="max-w-6xl mx-auto px-4 pb-10">
-            <div className="grid md:grid-cols-3 gap-4">
-              {[
-                { title: "Быстрый старт", text: "Открыли страницу и сразу ведёте бюджет — без регистрации и серверов." },
-                { title: "Локальное хранение", text: "Операции сохраняются в localStorage и не теряются после перезагрузки." },
-                { title: "Минималистичный UI", text: "Чистый интерфейс с переключением светлой и тёмной темы." }
-              ].map((card) => (
-                <article
-                  key={card.title}
-                  className={`rounded-2xl border p-5 transition-colors ${
-                    dark ? "border-slate-800 bg-slate-900" : "border-slate-200 bg-white"
-                  }`}
-                >
-                  <h3 className="font-bold mb-2">{card.title}</h3>
-                  <p className={dark ? "text-slate-300" : "text-slate-600"}>{card.text}</p>
-                </article>
-              ))}
-            </div>
-          </section>
+.btn--primary {
+  background: var(--primary);
+  color: #fff;
+}
 
-          <BudgetApp dark={dark} />
+.btn--primary:hover {
+  background: var(--primary-dark);
+}
 
-          <footer className={`mt-2 border-t ${dark ? "border-slate-800" : "border-slate-200"}`}>
-            <div className={`max-w-6xl mx-auto px-4 py-6 text-sm ${dark ? "text-slate-300" : "text-slate-600"}`}>
-              Сделано для учебного проекта. Можно доработать: фильтры, категории, экспорт в CSV.
-            </div>
-          </footer>
-        </div>
-      );
-    }
+.btn--ghost {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
 
-    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-  </script>
-</body>
-</html>
+.hero__card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+
+.hero__card h2 {
+  margin-bottom: 10px;
+  font-size: 24px;
+}
+
+.hero__card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.hero__card ul {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  font-weight: 600;
+}
+
+.section {
+  padding: 70px 0;
+}
+
+.section--accent {
+  background: #fff0f5;
+}
+
+.grid {
+  display: grid;
+  gap: 16px;
+}
+
+.grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card,
+.menu-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.card h3,
+.menu-item h3 {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+
+.card p,
+.menu-item p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.menu-item span {
+  display: inline-block;
+  margin-top: 12px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gallery__item {
+  min-height: 150px;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, #fff, #ffe5ef);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #8b3f60;
+}
+
+.footer {
+  background: #2c1620;
+  color: #fbeef3;
+  padding: 50px 0;
+}
+
+.footer__content {
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.contacts {
+  display: grid;
+  gap: 10px;
+}
+
+.contacts a {
+  color: #ffd6e7;
+}
+
+@media (max-width: 920px) {
+  .hero,
+  .grid--3,
+  .gallery,
+  .footer__content {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .hero {
+    display: grid;
+  }
+
+  .footer__content {
+    display: grid;
+  }
+}
+
+@media (max-width: 680px) {
+  .menu-toggle {
+    display: block;
+  }
+
+  .menu {
+    position: absolute;
+    top: 58px;
+    right: 4%;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: none;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+  }
+
+  .menu.is-open {
+    display: flex;
+  }
+
+  .hero,
+  .grid--3,
+  .gallery,
+  .footer__content {
+    grid-template-columns: 1fr;
+  }
+
+  .hero {
+    padding-top: 36px;
+  }
+}
